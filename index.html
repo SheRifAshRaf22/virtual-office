@@ -1723,11 +1723,17 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         if (!box) return;
         var title = (box.value || '').trim();
         if (!title) { voiceNote('اكتب المهمة الأول أو اتكلم في المايك'); return; }
-        var owner = personOf(who && who.value) || (state.people || [])[1];
-        if (isChatOnly(title)) {
+        var named = null, rest = title;
+        (state.people || []).forEach(function (p) {
+            if (named) return;
+            if (p.kind === 'owner') return;
+            if (title.indexOf(p.name) === 0) { named = p; rest = title.slice(p.name.length).replace(/^[\s،,:.\-]+/, '').trim(); }
+        });
+        var owner = named || personOf(who && who.value) || (state.people || [])[1];
+        if (isChatOnly(rest || title)) {
             box.value = '';
             voiceNote('');
-            chatWith(owner, title);
+            chatWith(owner, rest || title);
             return;
         }
         var t = {
