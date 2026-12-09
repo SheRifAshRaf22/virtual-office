@@ -1431,6 +1431,12 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             '<button class="btn tiny" data-act="addDept">+ قسم جديد</button></div>' +
             '<div class="spanel"><h2>الفريق</h2>' + people +
             '<button class="btn tiny" data-act="newPerson">+ شخص جديد</button></div>' +
+            '<div class="spanel"><h2>التوصيلات</h2>' +
+            '<p class="note">مفيش أي توصيل شغال دلوقتي. المكتب مش بيبعت رسالة ولا بينشر محتوى ولا بيغيّر أي حاجة بره من نفسه.</p>' +
+            ['تقويم جوجل', 'Google Tasks', 'Notion', 'ملفات جوجل درايف', 'واتساب'].map(function (n) {
+                return '<div class="row"><div class="rowtext"><b>' + n + '</b><small>غير متصل</small></div><span class="kind k-demo">مقفول</span></div>';
+            }).join('') +
+            '</div>' +
             '<div class="spanel"><h2>البيانات</h2>' +
             '<p class="note">الحفظ على المتصفح ده بس. لو فتحت من الموبايل هتلاقي نسخة مستقلة، ولو مسحت بيانات المتصفح هتتمسح.</p>' +
             '<div class="btnrow"><button class="btn" data-act="clearDemo">امسح البيانات التجريبية</button>' +
