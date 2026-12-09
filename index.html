@@ -1249,7 +1249,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         { id: 'meeting', label: 'في اجتماع', color: '#5c76ad' },
         { id: 'away', label: 'إجازة', color: '#9a9a9a' }
     ];
-    var KINDS = { owner: 'أنت (المالك)', real: 'موظف حقيقي', demo: 'تجريبي', sim: 'شخصية افتراضية', ai: 'مساعد — ردود جاهزة' };
+    var KINDS = { owner: 'أنت (المالك)', real: 'موظف حقيقي', demo: 'تجريبي', sim: 'شخصية افتراضية', ai: 'مساعد ذكي' };
     var API = 'https://sherif-office.www-shefo11111.workers.dev';
     var STAGES = ['جديد', 'تم التواصل', 'مهتم', 'عرض سعر', 'اتقفل'];
     var COLORS = ['#c95f5b', '#5c76ad', '#7f9c7d', '#d8b76a', '#987fa0', '#5c9ea8', '#b1785b', '#706f9c'];
@@ -1495,7 +1495,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             { id: 'p-forest', name: 'هبة', title: 'مسؤولة أصدقاء الغابة', deptId: 'd-forest', role: 'member', kind: 'sim', duties: 'حلقات وشورتس أصدقاء الغابة والنشر', delivers: 'خطة النشر لشريف', availability: 'available', updatedAt: nowISO(), isDemo: false },
             { id: 'p-secrets', name: 'محمود', title: 'مسؤول أسرار لم تُروَ', deptId: 'd-secrets', role: 'member', kind: 'sim', duties: 'كتابة وتجهيز حلقات أسرار لم تُروَ', delivers: 'الحلقات الجاهزة للمراجعة', availability: 'meeting', updatedAt: nowISO(), isDemo: false },
             { id: 'p-sell', name: 'سارة', title: 'مسؤولة بيع المواقع والتطبيقات', deptId: 'd-sell', role: 'member', kind: 'sim', duties: 'العروض، العملاء الجدد، وتسليم المشاريع', delivers: 'قائمة العملاء والعروض لشريف', availability: 'available', updatedAt: nowISO(), isDemo: false },
-            { id: 'p-ai', name: 'المساعد', title: 'مساعد ذكي', deptId: 'd-sell', role: 'member', kind: 'ai', duties: 'بيرد على كلامك في المكتب بردود جاهزة (مش بينفذ شغل لوحده)', delivers: 'ردود وملاحظات على المهام', availability: 'available', updatedAt: nowISO(), isDemo: false }
+            { id: 'p-ai', name: 'المساعد', title: 'مساعد ذكي', deptId: 'd-sell', role: 'member', kind: 'ai', duties: 'بيرد على كلامك بالذكاء الاصطناعي وبيساعدك تفكر (مش بينفذ شغل لوحده)', delivers: 'ردود وملاحظات على المهام', availability: 'available', updatedAt: nowISO(), isDemo: false }
         ];
         return {
             version: 2,
@@ -1593,6 +1593,84 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         return arr[Math.floor(Math.random() * arr.length)];
     }
 
+    // ---------------------------------------------------------------- كلام حقيقي بالذكاء الاصطناعي
+    var CHAT_STORE = 'sherif-office-chat';
+    function chatHistory() { try { return JSON.parse(window.localStorage.getItem(CHAT_STORE) || '[]'); } catch (e) { return []; } }
+    function keepChat(h) { try { window.localStorage.setItem(CHAT_STORE, JSON.stringify(h.slice(-24))); } catch (e) { } }
+
+    function isChatOnly(t) {
+        var q = String(t || '').trim();
+        if (!q) return true;
+        if (/[?؟]/.test(q)) return true;
+        return /^(اي|إيه|ايه|أخبار|اخبار|ازيك|إزيك|عامل|عاملة|فين|امتى|إمتى|ليه|مين|كام|ازاي|إزاي|قولي|احكي|اشرح|ايه رأيك|إيه رأيك|صباح|مساء|السلام|نورت|شكرا)/.test(q);
+    }
+
+    function officeContext() {
+        var ppl = state.people || [];
+        return {
+            depts: (state.depts || []).map(function (d) { return d.name; }),
+            people: ppl.map(function (p) { return { name: p.name, title: p.title, duties: p.duties, delivers: p.delivers }; }),
+            tasks: (state.tasks || []).slice(0, 40).map(function (t) {
+                var o = personOf(t.ownerId);
+                return { title: t.title, status: t.status, owner: o ? o.name : '' };
+            })
+        };
+    }
+
+    function showChat(lines) {
+        if (!lines || !lines.length) return;
+        if (state.view === 'office' && office) {
+            try { office.converse(lines[0].who, lines[lines.length - 1].who, lines); return; } catch (e) { }
+        }
+        talkStrip(lines);
+    }
+
+    function chatWith(person, text, opts) {
+        opts = opts || {};
+        if (!person) return Promise.resolve(false);
+        var hist = chatHistory();
+        var histForApi = hist.slice(-8).map(function (h) { return { who: h.who === 'user' ? 'user' : 'char', name: h.name || '', text: h.text }; });
+        if (!opts.silentOwner) showChat([{ who: 'p-owner', text: text }]);
+        var body = {
+            text: text,
+            person: { name: person.name, title: person.title, duties: person.duties, delivers: person.delivers },
+            context: officeContext(),
+            history: histForApi
+        };
+        return fetch(API + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cloud.key },
+            body: JSON.stringify(body)
+        }).then(function (r) {
+            return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+        }).then(function (res) {
+            if (!res.ok || !res.j || !res.j.reply) throw new Error('no_ai');
+            var bubbles = [];
+            String(res.j.reply).split(/\n+/).forEach(function (ln) {
+                ln = ln.trim();
+                if (!ln) return;
+                var m = ln.match(/^([^:：]{2,24})[:：]\s*(.+)$/);
+                if (m) {
+                    var other = (state.people || []).filter(function (p) { return p.name === m[1].trim(); })[0];
+                    if (other) { bubbles.push({ who: other.id, text: m[2].trim() }); return; }
+                }
+                bubbles.push({ who: person.id, text: ln });
+            });
+            if (!bubbles.length) throw new Error('empty');
+            showChat(bubbles);
+            bubbles.forEach(function (b) {
+                var pp = personOf(b.who);
+                hist.push({ who: 'char', name: pp ? pp.name : person.name, text: b.text });
+            });
+            hist.push({ who: 'user', name: 'شريف', text: text });
+            keepChat(hist);
+            return true;
+        }).catch(function () {
+            showChat([{ who: person.id, text: sayFor({ status: opts.taskStatus || 'new' }) }]);
+            return false;
+        });
+    }
+
     function talkStrip(lines) {
         var host = document.getElementById('talkstrip');
         if (!host) return;
@@ -1610,11 +1688,11 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     function announceTask(t) {
         var owner = personOf(t.ownerId);
         var lines = [{ who: 'p-owner', text: 'مهمة جديدة: ' + t.title }];
-        if (owner) lines.push({ who: owner.id, text: sayFor(t) });
         if (state.view !== 'office') talkStrip(lines);
         if (office && state.view === 'office' && owner) {
             try { office.converse('p-owner', owner.id, lines); } catch (e) { }
         }
+        if (owner) chatWith(owner, t.title, { silentOwner: true, taskStatus: t.status });
     }
 
     function announceStatus(t) {
@@ -1646,6 +1724,12 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         var title = (box.value || '').trim();
         if (!title) { voiceNote('اكتب المهمة الأول أو اتكلم في المايك'); return; }
         var owner = personOf(who && who.value) || (state.people || [])[1];
+        if (isChatOnly(title)) {
+            box.value = '';
+            voiceNote('');
+            chatWith(owner, title);
+            return;
+        }
         var t = {
             id: uid('t'), title: title, project: '', ownerId: owner ? owner.id : '', deptId: owner ? owner.deptId : '',
             due: '', status: 'new', output: '', needsDecision: false, handoffs: [],
@@ -1731,7 +1815,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             '<button class="tbtn round" data-act="zoomOut" aria-label="تصغير">−</button>' +
             '</div>' +
             '<p class="office-hint">اسحب بصباعك أو بالماوس لتدوير المكتب · اضغط على أي شخص يفتح كرته</p></div>' +
-            '<p class="honestline">الحقيقة: حركة الشخصيات وكلامها تمثيل بصري — مفيش حد بيشتغل بدالك. اللي حقيقي إن المهام بتتسجل وبتتزامن على السيرفر بمفتاحك.</p>' +
+            '<p class="honestline">الحقيقة: الشخصيات بترد عليك بذكاء اصطناعي، بس معلوماتها هي اللي مكتوبة في بريفها ومهام المكتب — مش بيانات حقيقية من التطبيقات. وحركتهم تمثيل بصري، مفيش حد بيشتغل بدالك. اللي حقيقي إن المهام بتتسجل وبتتزامن على السيرفر بمفتاحك.</p>' +
             '<div class="zonechips">' + chips + '</div>' +
             '<h2 class="sect">الفريق</h2>' +
             '<div class="ministrip">' + team + '</div>' +
