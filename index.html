@@ -472,6 +472,170 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 .bubble b { display: block; font-size: 12px; color: #8a7d72; font-weight: 600; margin-bottom: 2px; }
 @media (max-width: 560px) { .talkstrip { padding: 10px; } .bubble { font-size: 13px; } }
 
+/* ================================================================ الوضع الداكن + الشريط الجانبي */
+:root {
+    --sand: #0e1016;
+    --page: #161a23;
+    --ink: #e9edf5;
+    --ink2: #a6afc0;
+    --ink3: #6f7a8d;
+    --line: #232a37;
+    --teal: #35d0a5;
+    --teal-soft: rgba(53, 208, 165, 0.12);
+    --amber: #f0b64b;
+    --red: #ff6b6b;
+    --red-soft: rgba(255, 107, 107, 0.12);
+    --blue: #6b9bff;
+    --radius: 16px;
+    --shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 18px 40px rgba(0, 0, 0, 0.45);
+    --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+body {
+    color: var(--ink);
+    background:
+        radial-gradient(1100px 600px at 85% -10%, rgba(53, 208, 165, 0.10) 0%, rgba(53, 208, 165, 0) 60%),
+        radial-gradient(900px 500px at 0% 100%, rgba(107, 155, 255, 0.10) 0%, rgba(107, 155, 255, 0) 55%),
+        var(--sand);
+}
+
+.shell { display: flex; align-items: stretch; min-height: 100vh; }
+.side {
+    flex: none; width: 232px; padding: 16px 12px;
+    background: linear-gradient(180deg, #12151d 0%, #0f1219 100%);
+    border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 10px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.sidebrand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; border-bottom: 1px solid var(--line); }
+.sidebrand .logo, .brand .logo {
+    width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #35d0a5, #2b8fd8); color: #06110e; font-weight: 800;
+}
+.sidebrand b, .brand b { display: block; font-size: 14px; color: var(--ink); }
+.sidebrand span, .brand span { display: block; font-size: 11px; color: var(--ink3); }
+.nav { display: flex; flex-direction: column; gap: 12px; }
+.navgroup { display: flex; flex-direction: column; gap: 2px; }
+.navlabel { font-size: 10px; letter-spacing: .08em; color: var(--ink3); padding: 4px 8px; text-transform: uppercase; }
+.navitem {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 10px; border-radius: 11px; border: 1px solid transparent;
+    background: transparent; color: var(--ink2); font-size: 13.5px; text-align: right; width: 100%;
+}
+.navitem:hover { background: rgba(255, 255, 255, 0.04); color: var(--ink); }
+.navitem.on { background: rgba(53, 208, 165, 0.12); border-color: rgba(53, 208, 165, 0.35); color: #eafff8; }
+.navbadge { min-width: 20px; padding: 0 6px; height: 19px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); color: var(--ink2); font-size: 11px; display: grid; place-items: center; }
+.navitem.on .navbadge { background: rgba(53, 208, 165, 0.28); color: #04140f; }
+.sidefoot { margin-top: auto; padding: 10px 6px 2px; border-top: 1px solid var(--line); }
+
+.top {
+    background: rgba(14, 16, 22, 0.86); border-bottom: 1px solid var(--line);
+    backdrop-filter: saturate(140%) blur(12px);
+}
+.top .brand { display: none; }
+.topend { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+.savechip { font-size: 11.5px; color: var(--ink2); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); padding: 5px 10px; border-radius: 999px; }
+
+.main { padding: 18px 20px 40px; }
+.viewhead h1 { color: var(--ink); font-size: 22px; }
+.sub { color: var(--ink3); }
+
+.card, .listcard, .col, .sheet, .formcard {
+    background: linear-gradient(180deg, #171c26 0%, #141821 100%);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.card h3 { color: var(--ink); font-size: 15px; margin: 0 0 10px; }
+.inp {
+    background: #0f131b; border: 1px solid #262e3c; color: var(--ink);
+    border-radius: 11px; padding: 9px 12px;
+}
+.inp::placeholder { color: #5b6577; }
+.inp:focus { outline: none; border-color: rgba(53, 208, 165, 0.55); box-shadow: 0 0 0 3px rgba(53, 208, 165, 0.12); }
+.btn { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--ink); border-radius: 11px; }
+.btn:hover { background: rgba(255, 255, 255, 0.10); }
+.btn.primary { background: linear-gradient(145deg, #35d0a5, #23a887); border-color: transparent; color: #05130f; font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.06); }
+.tbtn { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); color: var(--ink2); border-radius: 10px; padding: 7px 12px; font-size: 12.5px; }
+.tbtn:hover { color: var(--ink); background: rgba(255, 255, 255, 0.10); }
+
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.project-card { padding: 14px; border-top: 3px solid var(--c, var(--teal)); }
+.pc-head { display: flex; align-items: center; gap: 8px; }
+.pc-head h3 { margin: 0; font-size: 15.5px; }
+.pc-head .tag { margin-inline-start: auto; font-size: 11px; color: var(--ink2); background: rgba(255, 255, 255, 0.06); padding: 3px 8px; border-radius: 999px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--teal)); display: inline-block; }
+.pc-people { color: var(--ink3); font-size: 12.5px; margin: 8px 0; }
+.pc-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pc-tasks li { font-size: 12.5px; color: var(--ink2); display: flex; align-items: center; gap: 7px; }
+.st-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.empty { color: var(--ink3); font-size: 12.5px; }
+
+.formcard { padding: 12px; margin-bottom: 12px; }
+.formrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.formrow .field { flex: 1 1 150px; }
+.field span { color: var(--ink3); font-size: 12px; }
+.listcard { list-style: none; margin: 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.rowitem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 11px; background: rgba(255, 255, 255, 0.03); font-size: 13px; }
+.rowitem b { color: var(--ink); font-weight: 600; }
+.rowitem .muted { color: var(--ink3); font-size: 12.5px; }
+.xbtn { margin-inline-start: auto; background: transparent; border: 1px solid var(--line); color: var(--ink3); width: 26px; height: 26px; border-radius: 8px; line-height: 1; }
+.xbtn:hover { color: var(--red); border-color: rgba(255, 107, 107, 0.4); }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+.pill.in { background: rgba(53, 208, 165, 0.16); color: #7df0cd; }
+.pill.out { background: rgba(255, 107, 107, 0.16); color: #ffa8a8; }
+.money { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.mcard { flex: 1 1 120px; padding: 12px; border-radius: 14px; background: linear-gradient(180deg, #171c26, #141821); border: 1px solid var(--line); }
+.mcard span { display: block; font-size: 11.5px; color: var(--ink3); }
+.mcard b { font-size: 18px; color: var(--ink); }
+.idlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.idlist li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
+.idlist b { color: var(--ink); }
+
+/* المكتب */
+.scene-holder, .office-wrap { background: radial-gradient(700px 380px at 50% 0%, rgba(107, 155, 255, 0.10), rgba(0, 0, 0, 0) 70%), #0f131b; border: 1px solid var(--line); border-radius: var(--radius); }
+.zonechip { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--ink2); }
+.zonechip.on, .zonechip:hover { color: var(--ink); border-color: rgba(53, 208, 165, 0.4); }
+.minicard { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: var(--ink); }
+.honestline { color: var(--ink3); background: rgba(255, 255, 255, 0.03); border: 1px dashed var(--line); border-radius: 12px; }
+.quickadd .inp { background: #0f131b; }
+.bubble { background: #1b2130; border: 1px solid #2a3342; color: var(--ink); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45); }
+.bubble b { color: #7df0cd; }
+.talkstrip { background: rgba(15, 19, 27, 0.96); border: 1px solid var(--line); }
+
+/* المهام */
+.col { background: #12161f; }
+.colhead { color: var(--ink2); border-bottom: 1px solid var(--line); }
+.task, .taskcard { background: #171c26; border: 1px solid var(--line); color: var(--ink); }
+.task h4, .task b { color: var(--ink); }
+.muted { color: var(--ink3); }
+
+/* المودالات */
+#modal .sheet, .sheet { background: #141821; border: 1px solid var(--line); color: var(--ink); }
+.sheet-head { border-bottom: 1px solid var(--line); color: var(--ink); }
+.sheet-foot { border-top: 1px solid var(--line); }
+.segbtn { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--ink2); }
+.segbtn.on { background: rgba(53, 208, 165, 0.16); border-color: rgba(53, 208, 165, 0.4); color: #eafff8; }
+.switch { color: var(--ink2); }
+
+/* موبايل: الشريط يبقى شريط أفقي فوق */
+@media (max-width: 860px) {
+    .shell { flex-direction: column; }
+    .side {
+        width: auto; height: auto; position: sticky; top: 0; z-index: 40;
+        flex-direction: column; padding: 8px 10px; border-left: none; border-bottom: 1px solid var(--line);
+        background: rgba(14, 16, 22, 0.96); backdrop-filter: blur(12px);
+    }
+    .sidebrand { padding: 2px 2px 8px; }
+    .nav { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 2px; }
+    .navgroup { flex-direction: row; gap: 6px; }
+    .navlabel { display: none; }
+    .navitem { white-space: nowrap; padding: 8px 12px; font-size: 13px; }
+    .sidefoot { display: none; }
+    .top { display: none; }
+    .main { padding: 12px 12px 32px; }
+}
+
 </style>
 </head>
 <body>
@@ -1325,7 +1489,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         return {
             version: 1,
             officeName: 'مكتب شريف',
-            theme: 'warm',
+            theme: 'night',
             showLeads: true,
             view: (window.innerWidth < 760 ? 'tasks' : 'office'),
             depts: depts, people: people, tasks: tasks, leads: leads
@@ -1500,7 +1664,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         return {
             version: 2,
             officeName: 'مكتب شريف',
-            theme: 'warm',
+            theme: 'night',
             showLeads: true,
             view: (window.innerWidth < 760 ? 'tasks' : 'office'),
             depts: depts, people: people, tasks: [], leads: [],
@@ -1766,6 +1930,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
     // ---------------------------------------------------------------- shell
     function render() {
+        ensureLists();
         var app = document.getElementById('app');
         app.innerHTML = topbar() + '<main id="main" class="main">' + viewHtml() + '</main>';
         if (state.view === 'office') {
@@ -1776,24 +1941,43 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         paintSave();
     }
 
+    var NAV = [
+        { group: 'الشغل', items: [['office', 'المكتب'], ['tasks', 'المهام'], ['today', 'اليوم'], ['projects', 'المشاريع']] },
+        { group: 'الأعمال', items: [['leads', 'العملاء'], ['inquiries', 'الاستفسارات'], ['appointments', 'المواعيد'], ['catalog', 'الكتالوج'], ['finance', 'المالية']] },
+        { group: 'المكتب', items: [['team', 'الفريق'], ['identity', 'هوية المكتب'], ['settings', 'الإعدادات']] }
+    ];
+
+    function navCount(id) {
+        if (id === 'tasks') return (state.tasks || []).filter(function (t) { return t.status !== 'done'; }).length;
+        if (id === 'leads') return (state.leads || []).length;
+        if (id === 'inquiries') return (state.inquiries || []).filter(function (x) { return x.status !== 'done'; }).length;
+        if (id === 'appointments') return (state.appointments || []).length;
+        if (id === 'projects') return (state.depts || []).length;
+        if (id === 'team') return (state.people || []).length;
+        return 0;
+    }
+
     function topbar() {
-        var tabs = [
-            { id: 'office', label: 'المكتب' },
-            { id: 'tasks', label: 'المهام' },
-            { id: 'today', label: 'اليوم' },
-            { id: 'team', label: 'الفريق' }
-        ];
-        if (state.showLeads) tabs.push({ id: 'leads', label: 'العملاء' });
-        tabs.push({ id: 'settings', label: 'الإعدادات' });
-        var demoCount = 0;
-        return '<header class="top">' +
+        var side = NAV.map(function (g) {
+            return '<div class="navgroup"><span class="navlabel">' + g.group + '</span>' + g.items.map(function (it) {
+                var n = navCount(it[0]);
+                return '<button class="navitem' + (state.view === it[0] ? ' on' : '') + '" data-act="tab" data-view="' + it[0] + '">' +
+                    '<span class="navtext">' + it[1] + '</span>' + (n ? '<span class="navbadge">' + n + '</span>' : '') + '</button>';
+            }).join('') + '</div>';
+        }).join('');
+        return '<div class="shell">' +
+            '<aside class="side" id="side">' +
+            '<div class="sidebrand"><span class="logo">م</span><div class="brandtext"><b>' + esc(state.officeName) + '</b><span>مكتب افتراضي 3D</span></div></div>' +
+            '<nav class="nav" role="navigation">' + side + '</nav>' +
+            '<div class="sidefoot"><span class="savechip" id="savechip">محفوظ على الجهاز</span></div>' +
+            '</aside>' +
+            '<div class="content">' +
+            '<header class="top">' +
             '<div class="brand"><span class="logo">م</span><div class="brandtext"><b>' + esc(state.officeName) + '</b><span>مكتب افتراضي 3D</span></div></div>' +
-            '<nav class="tabs" role="tablist">' + tabs.map(function (t) {
-                return '<button role="tab" class="tab' + (state.view === t.id ? ' on' : '') + '" data-act="tab" data-view="' + t.id + '" aria-selected="' + (state.view === t.id) + '">' + t.label + '</button>';
-            }).join('') + '</nav>' +
-            '<div class="topend">' + (demoCount ? '<span class="demochip" title="فيه بيانات تجريبية">بيانات تجريبية</span>' : '') +
-            '<span class="savechip" id="savechip">محفوظ على الجهاز</span></div>' +
-            '</header>';
+            '<div class="topend"><button class="tbtn" data-act="tab" data-view="office">المكتب</button><button class="tbtn" data-act="tab" data-view="tasks">المهام</button></div>' +
+            '</header>' +
+            '<main id="main" class="main">' + viewHtml() + '</main>' +
+            '</div></div>';
     }
 
     function viewHtml() {
@@ -1802,9 +1986,115 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             case 'today': return todayView();
             case 'team': return teamView();
             case 'leads': return leadsView();
+            case 'projects': return projectsView();
+            case 'appointments': return listView('appointments');
+            case 'finance': return listView('finance');
+            case 'catalog': return listView('catalog');
+            case 'inquiries': return listView('inquiries');
+            case 'identity': return identityView();
             case 'settings': return settingsView();
             default: return officeView();
         }
+    }
+
+    function ensureLists() {
+        state.appointments = state.appointments || [];
+        state.finance = state.finance || [];
+        state.catalog = state.catalog || [];
+        state.inquiries = state.inquiries || [];
+    }
+
+    // ---------------------------------------------------------------- المشاريع
+    function projectsView() {
+        var cards = (state.depts || []).map(function (d) {
+            var people = (state.people || []).filter(function (p) { return p.deptId === d.id && p.kind !== 'owner'; });
+            var tasks = (state.tasks || []).filter(function (t) { return t.deptId === d.id; });
+            var open = tasks.filter(function (t) { return t.status !== 'done'; });
+            return '<article class="card project-card" style="--c:' + d.color + '">' +
+                '<div class="pc-head"><span class="dot" style="--c:' + d.color + '"></span><h3>' + esc(d.name) + '</h3>' +
+                '<span class="tag">' + open.length + ' شغال</span></div>' +
+                '<p class="pc-people">' + (people.length ? people.map(function (p) { return esc(p.name); }).join(' · ') : 'مفيش حد متسجل') + '</p>' +
+                (tasks.length ? '<ul class="pc-tasks">' + tasks.slice(0, 4).map(function (t) {
+                    return '<li><span class="st-dot" style="--c:' + statusOf(t.status).color + '"></span>' + esc(t.title) + '</li>';
+                }).join('') + '</ul>' : '<p class="empty">مفيش مهام للمشروع ده لسه</p>') +
+                '</article>';
+        }).join('');
+        return '<section class="view"><div class="viewhead"><div><h1>المشاريع</h1><p class="sub">الخمسة اللي بتشتغل عليهم، وكل واحد بشخصيته ومهامه</p></div></div>' +
+            '<div class="grid-cards">' + cards + '</div></section>';
+    }
+
+    // ---------------------------------------------------------------- قوائم بسيطة
+    var LISTS = {
+        appointments: {
+            title: 'المواعيد', sub: 'المواعيد والالتزامات اللي عندك',
+            fields: [{ k: 'title', l: 'الموعد', ph: 'مثال: مكالمة مع عميل' }, { k: 'date', l: 'التاريخ', type: 'date' }, { k: 'note', l: 'ملاحظة', ph: 'اختياري' }],
+            empty: 'مفيش مواعيد مسجلة. ضيف أول واحد من الفورم.'
+        },
+        finance: {
+            title: 'المالية', sub: 'الداخل والخارج اللي بتسجله بنفسك',
+            fields: [{ k: 'title', l: 'البيان', ph: 'مثال: دفعة موقع' }, { k: 'amount', l: 'المبلغ', type: 'number', ph: '0' }, { k: 'kind', l: 'النوع', type: 'select', opts: [['in', 'داخل'], ['out', 'خارج']] }],
+            empty: 'مفيش حركات مالية مسجلة.'
+        },
+        catalog: {
+            title: 'الكتالوج', sub: 'الخدمات اللي بتقدمها وأسعارها',
+            fields: [{ k: 'title', l: 'الخدمة', ph: 'مثال: موقع تعريفي' }, { k: 'price', l: 'السعر', ph: 'مثال: 3000' }, { k: 'note', l: 'التفاصيل', ph: 'اختياري' }],
+            empty: 'الكتالوج فاضي. ضيف أول خدمة.'
+        },
+        inquiries: {
+            title: 'الاستفسارات', sub: 'طلبات ورسايل العملاء الجديدة',
+            fields: [{ k: 'title', l: 'الاستفسار', ph: 'مثال: عميل عايز تطبيق' }, { k: 'from', l: 'من', ph: 'اسم أو رقم' }, { k: 'note', l: 'ملاحظة', ph: 'اختياري' }],
+            empty: 'مفيش استفسارات جديدة.'
+        }
+    };
+
+    function listView(key) {
+        var cfg = LISTS[key];
+        var items = state[key] || [];
+        var form = cfg.fields.map(function (f) {
+            if (f.type === 'select') {
+                return '<label class="field"><span>' + f.l + '</span><select class="inp" id="f-' + key + '-' + f.k + '">' +
+                    f.opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></label>';
+            }
+            return '<label class="field"><span>' + f.l + '</span><input class="inp" id="f-' + key + '-' + f.k + '" type="' + (f.type || 'text') + '" placeholder="' + (f.ph || '') + '"></label>';
+        }).join('');
+        var head = '';
+        if (key === 'finance') {
+            var inc = items.filter(function (i) { return i.kind !== 'out'; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+            var out = items.filter(function (i) { return i.kind === 'out'; }).reduce(function (a, b) { return a + (Number(b.amount) || 0); }, 0);
+            head = '<div class="money"><div class="mcard"><span>داخل</span><b>' + inc.toLocaleString('en-US') + '</b></div>' +
+                '<div class="mcard"><span>خارج</span><b>' + out.toLocaleString('en-US') + '</b></div>' +
+                '<div class="mcard"><span>الصافي</span><b>' + (inc - out).toLocaleString('en-US') + '</b></div></div>';
+        }
+        var rows = items.length ? items.map(function (it) {
+            var bits = cfg.fields.map(function (f) {
+                if (f.k === 'title') return '<b>' + esc(it[f.k] || '') + '</b>';
+                if (it[f.k] === undefined || it[f.k] === '') return '';
+                if (f.type === 'select') {
+                    var lbl = (f.opts.filter(function (o) { return o[0] === it[f.k]; })[0] || [])[1] || it[f.k];
+                    return '<span class="pill' + (it[f.k] === 'out' ? ' out' : ' in') + '">' + esc(lbl) + '</span>';
+                }
+                return '<span class="muted">' + esc(String(it[f.k])) + '</span>';
+            }).filter(Boolean).join('');
+            return '<li class="rowitem">' + bits + '<button class="xbtn" data-act="delItem" data-list="' + key + '" data-id="' + it.id + '" aria-label="حذف">×</button></li>';
+        }).join('') : '<li class="empty">' + cfg.empty + '</li>';
+        return '<section class="view"><div class="viewhead"><div><h1>' + cfg.title + '</h1><p class="sub">' + cfg.sub + '</p></div></div>' +
+            head +
+            '<div class="card formcard"><div class="formrow">' + form + '<button class="btn primary" data-act="addItem" data-list="' + key + '">أضف</button></div></div>' +
+            '<ul class="listcard">' + rows + '</ul></section>';
+    }
+
+    // ---------------------------------------------------------------- هوية المكتب
+    function identityView() {
+        var projects = (state.depts || []).map(function (d) {
+            var p = (state.people || []).filter(function (x) { return x.deptId === d.id && x.kind !== 'owner'; })[0];
+            return '<li><span class="dot" style="--c:' + d.color + '"></span><b>' + esc(d.name) + '</b>' + (p ? '<span class="muted">' + esc(p.name) + ' — ' + esc(p.duties || '') + '</span>' : '') + '</li>';
+        }).join('');
+        return '<section class="view"><div class="viewhead"><div><h1>هوية المكتب</h1><p class="sub">الاسم والوصف اللي بيظهر في المكتب</p></div></div>' +
+            '<div class="card formcard"><label class="field"><span>اسم المكتب</span><input class="inp" id="office-name" value="' + esc(state.officeName) + '"></label>' +
+            '<button class="btn primary" data-act="saveOfficeName">حفظ الاسم</button></div>' +
+            '<div class="card"><h3>المشاريع</h3><ul class="idlist">' + projects + '</ul></div>' +
+            '<div class="card"><h3>بصراحة</h3><p class="muted">المكتب ده تمثيل بصري لشغلك: الشخصيات بترد عليك بذكاء اصطناعي، بس معلوماتها هي اللي مكتوبة في بريفها ومهام المكتب، مش بيانات حقيقية من التطبيقات. اللي حقيقي إن المهام والمواعيد والمالية اللي بتكتبها بتتحفظ وبتتزامن على السيرفر بمفتاحك.</p></div>' +
+            '</section>';
     }
 
     // ---------------------------------------------------------------- office
@@ -2148,6 +2438,31 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     // ---------------------------------------------------------------- actions
     var ACT = {
         tab: function (d) { state.view = d.view; save(); render(); },
+        addItem: function (d) {
+            var key = d.list;
+            var cfg = LISTS[key];
+            if (!cfg) return;
+            var item = { id: uid(key.slice(0, 2)), createdAt: nowISO() };
+            var missing = false;
+            cfg.fields.forEach(function (f) {
+                var el = document.getElementById('f-' + key + '-' + f.k);
+                var v = el ? el.value.trim() : '';
+                if (f.k === 'title' && !v) missing = true;
+                item[f.k] = v;
+            });
+            if (missing) { alertInline('اكتب اسم/بيان الأول'); return; }
+            state[key] = state[key] || [];
+            state[key].unshift(item);
+            save(); render();
+        },
+        delItem: function (d) {
+            state[d.list] = (state[d.list] || []).filter(function (x) { return x.id !== d.id; });
+            save(); render();
+        },
+        saveOfficeName: function () {
+            var el = document.getElementById('office-name');
+            if (el && el.value.trim()) { state.officeName = el.value.trim(); save(); render(); }
+        },
         closeModal: closeModal,
         openGate: function () { gateOpen(''); },
         gateGo: function () {
@@ -2403,7 +2718,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     // ---------------------------------------------------------------- boot
     state = load();
     if (!state.view) state.view = window.innerWidth < 760 ? 'tasks' : 'office';
-    if (state.theme !== 'warm' && state.theme !== 'calm' && state.theme !== 'night') state.theme = 'warm';
+    if (state.theme !== 'warm' && state.theme !== 'calm' && state.theme !== 'night') state.theme = 'night';
     cloud.key = storedKey();
     var strip = document.createElement('div');
     strip.id = 'talkstrip';
