@@ -1652,8 +1652,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 if (!ln) return;
                 var m = ln.match(/^([^:：]{2,24})[:：]\s*(.+)$/);
                 if (m) {
-                    var other = (state.people || []).filter(function (p) { return p.name === m[1].trim(); })[0];
-                    if (other) { bubbles.push({ who: other.id, text: m[2].trim() }); return; }
+                    var nm = m[1].trim();
+                    var other = (state.people || []).filter(function (p) { return p.name === nm; })[0];
+                    if (other && other.kind !== 'owner') { bubbles.push({ who: other.id, text: m[2].trim() }); return; }
+                    if (other && other.kind === 'owner') { bubbles.push({ who: person.id, text: m[2].trim() }); return; }
                 }
                 bubbles.push({ who: person.id, text: ln });
             });
