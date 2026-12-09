@@ -650,6 +650,8 @@ body {
 .teamrow, .minicards, .zonechips, .strip { background: transparent !important; }
 
 .ministrip { background: transparent !important; }
+.view { max-width: 1060px; }
+.office-view { max-width: none; }
 
 </style>
 </head>
@@ -2452,7 +2454,7 @@ body {
 
     // ---------------------------------------------------------------- actions
     var ACT = {
-        tab: function (d) { state.view = d.view; save(); render(); },
+        tab: function (d) { state.view = d.view; save(); render(); try { window.scrollTo(0, 0); } catch (e) { } },
         addItem: function (d) {
             var key = d.list;
             var cfg = LISTS[key];
