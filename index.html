@@ -1631,6 +1631,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         var hist = chatHistory();
         var histForApi = hist.slice(-8).map(function (h) { return { who: h.who === 'user' ? 'user' : 'char', name: h.name || '', text: h.text }; });
         if (!opts.silentOwner) showChat([{ who: 'p-owner', text: text }]);
+        voiceNote((person.name || '') + ' بيفكر…');
         var body = {
             text: text,
             person: { name: person.name, title: person.title, duties: person.duties, delivers: person.delivers },
@@ -1664,6 +1665,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 return { who: b.who, text: tx };
             });
             if (!bubbles.length) throw new Error('empty');
+            voiceNote('');
             showChat(bubbles);
             bubbles.forEach(function (b) {
                 var pp = personOf(b.who);
@@ -1673,6 +1675,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             keepChat(hist);
             return true;
         }).catch(function () {
+            voiceNote('');
             showChat([{ who: person.id, text: sayFor({ status: opts.taskStatus || 'new' }) }]);
             return false;
         });
