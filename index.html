@@ -205,6 +205,17 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 }
 .tbtn.round { width: 32px; height: 32px; padding: 0; font-size: 16px; line-height: 1; border-radius: 50%; }
 
+.honestline {
+    margin: 8px 2px 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--ink2);
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--line, rgba(0,0,0,0.06));
+    border-radius: 10px;
+    padding: 7px 10px;
+}
+
 .office-hint {
     position: absolute;
     inset-block-end: 14px;
@@ -442,6 +453,25 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+/* ---- quick add + talk strip + login chip (added) ---- */
+.quickadd { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; flex-wrap: wrap; }
+.quickadd .inp { flex: 1 1 240px; min-width: 0; }
+.quickadd .qa-who { flex: 0 0 auto; max-width: 160px; }
+.quickadd .mic { flex: 0 0 auto; font-size: 18px; line-height: 1; padding: 10px 14px; }
+.quickadd .mic.on { background: #c95f5b; color: #fff; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .6; } }
+.qa-note { min-height: 18px; margin: 0 0 8px; font-size: 13px; color: #7a6f68; }
+.savechip.ok { color: #2f7d63; }
+.loginchip { position: fixed; inset-inline-start: 14px; bottom: 14px; z-index: 40; background: #2f2a2c; color: #fdfaf6; border: 0; border-radius: 999px; padding: 10px 16px; font-family: inherit; font-size: 13px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.gate-lead { margin: 0 0 12px; font-size: 14px; line-height: 1.7; color: #5c534d; }
+.gate-err { min-height: 18px; margin: 6px 0 0; font-size: 13px; color: #b4463f; }
+.talkstrip { position: fixed; inset-inline: 0; bottom: 0; z-index: 45; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; padding: 14px 14px 26px; max-height: 70vh; pointer-events: none; opacity: 0; transform: translateY(12px); transition: opacity .35s ease, transform .35s ease; }
+.talkstrip.on { opacity: 1; transform: translateY(0); }
+.bubble-row { display: flex; gap: 8px; align-items: flex-end; max-width: 560px; }
+.bubble { background: #fffdfa; border: 1px solid #e3d9cf; border-radius: 14px 14px 14px 4px; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.10); font-size: 14px; line-height: 1.5; }
+.bubble b { display: block; font-size: 12px; color: #8a7d72; font-weight: 600; margin-bottom: 2px; }
+@media (max-width: 560px) { .talkstrip { padding: 10px; } .bubble { font-size: 13px; } }
+
 </style>
 </head>
 <body>
@@ -524,11 +554,15 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         var themeName = opts.theme || 'warm';
         var T = THEMES[themeName] || THEMES.warm;
 
-        var cam = { yaw: -0.22, pitch: 0.46, dist: 26, tx: 0, ty: 0.35, tz: -1.0, oy: -0.06 };
-        var HOME = { yaw: -0.22, pitch: 0.46, dist: 26, tx: 0, ty: 0.35, tz: -1.0, oy: -0.06 };
+        var cam = { yaw: -0.22, pitch: 0.46, dist: 23.5, tx: 0, ty: 0.35, tz: -1.0, oy: -0.09 };
+        var HOME = { yaw: -0.22, pitch: 0.46, dist: 25, tx: 0, ty: 0.35, tz: -1.0, oy: -0.09 };
         var anim = null;
         var hoverId = null, selectedId = null;
         var hits = [];
+        var walk = {};
+        var bubbles = {};
+        var talkRaf = 0;
+        var bubbleLayer = [];
         var cssW = 800, cssH = 500, dpr = 1;
         var raf = 0, needsDraw = true;
 
@@ -843,15 +877,127 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 var idx = (perDept[p.deptId] = (perDept[p.deptId] || 0) + 1) - 1;
                 var offsetX = (idx % 3 - 1) * 1.5;
                 var offsetZ = 0.35 + Math.floor(idx / 3) * 1.15;
-                drawAvatar(P, p, z0.x + offsetX, z0.z + offsetZ, deptColorFor(s, p.deptId));
+                var homeX = z0.x + offsetX, homeZ = z0.z + offsetZ;
+                var w = walk[p.id];
+                if (!w) { w = walk[p.id] = { x: homeX, z: homeZ, tx: homeX, tz: homeZ, hx: homeX, hz: homeZ }; }
+                drawAvatar(P, p, w.x, w.z, deptColorFor(s, p.deptId));
             });
             void byDept;
 
             // depth sort & paint
             items.sort(function (a, b) { return b.depth - a.depth; });
             items.forEach(function (it) { it.draw(); });
+            placed.length = 0;
+            bubbleLayer.forEach(function (f) { f(); });
+            bubbleLayer.length = 0;
 
             ctx.restore();
+        }
+
+        // ---- talking: characters walk to each other and speak -------------
+        var placed = [];
+        function drawBubble(x, y, text) {
+            ctx.save();
+            ctx.font = '600 13px Cairo, Tahoma, sans-serif';
+            var maxW = 190;
+            var words = String(text).split(/\s+/);
+            var lines = [], cur = '';
+            words.forEach(function (w) {
+                var t = cur ? cur + ' ' + w : w;
+                if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; }
+                else { cur = t; }
+            });
+            if (cur) lines.push(cur);
+            if (lines.length > 3) lines = lines.slice(0, 3);
+            var lh = 18, pad = 9;
+            var wpx = 0;
+            lines.forEach(function (l) { wpx = Math.max(wpx, ctx.measureText(l).width); });
+            var bw = wpx + pad * 2, bh = lines.length * lh + pad * 2;
+            var bx = clamp(x - bw / 2, 6, cssW - bw - 6);
+            var by = Math.max(6, y - bh);
+            for (var guard = 0; guard < 6; guard++) {
+                var clash = placed.some(function (r) {
+                    return bx < r.x + r.w + 4 && bx + bw + 4 > r.x && by < r.y + r.h + 4 && by + bh + 4 > r.y;
+                });
+                if (!clash) break;
+                by = Math.max(6, by - bh - 6);
+            }
+            placed.push({ x: bx, y: by, w: bw, h: bh });
+            ctx.fillStyle = 'rgba(255,253,250,0.98)';
+            ctx.strokeStyle = 'rgba(120,105,95,0.35)';
+            ctx.lineWidth = 1;
+            roundRect(bx, by, bw, bh, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x - 6, by + bh);
+            ctx.lineTo(x + 6, by + bh);
+            ctx.lineTo(x, by + bh + 8);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(255,253,250,0.98)';
+            ctx.fill();
+            ctx.fillStyle = '#3a3230';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            lines.forEach(function (l, i) {
+                ctx.fillText(l, bx + bw / 2, by + pad + lh / 2 + i * lh);
+            });
+            ctx.restore();
+        }
+
+        function talkTick() {
+            talkRaf = 0;
+            var busy = false;
+            Object.keys(walk).forEach(function (id) {
+                var w = walk[id];
+                var dx = w.tx - w.x, dz = w.tz - w.z;
+                var d = Math.sqrt(dx * dx + dz * dz);
+                if (d > 0.04) {
+                    var stepLen = Math.min(d, 0.06);
+                    w.x += dx / d * stepLen;
+                    w.z += dz / d * stepLen;
+                    busy = true;
+                }
+            });
+            var now = Date.now();
+            var speaking = Object.keys(bubbles).some(function (k) { return now < bubbles[k].until; });
+            drawScene();
+            needsDraw = false;
+            if (busy || speaking) talkRaf = global.requestAnimationFrame(talkTick);
+        }
+
+        function startTalk() {
+            if (!talkRaf) talkRaf = global.requestAnimationFrame(talkTick);
+        }
+
+        function say(id, text, ms) {
+            if (!id) return;
+            bubbles[id] = { text: String(text || ''), until: Date.now() + (ms || 5000) };
+            startTalk();
+        }
+
+        function converse(aId, bId, lines) {
+            var a = walk[aId], b = walk[bId];
+            if (!a || !b) {
+                (lines || []).forEach(function (l, i) { global.setTimeout(function () { say(l.who, l.text); }, 400 + i * 1400); });
+                return;
+            }
+            var dx = b.x - a.x, dz = b.z - a.z;
+            var d = Math.sqrt(dx * dx + dz * dz) || 1;
+            var gap = 1.4;
+            var mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+            a.tx = mx - dx / d * gap / 2;
+            a.tz = mz - dz / d * gap / 2;
+            b.tx = mx + dx / d * gap / 2;
+            b.tz = mz + dz / d * gap / 2;
+            startTalk();
+            (lines || []).forEach(function (l, i) {
+                global.setTimeout(function () { say(l.who, l.text, 5200); }, 900 + i * 1600);
+            });
+            global.setTimeout(function () {
+                Object.keys(walk).forEach(function (id) { var w = walk[id]; w.tx = w.hx; w.tz = w.hz; });
+                startTalk();
+            }, 900 + (lines || []).length * 1600 + 5200);
         }
 
         function deptColorFor(s, id) {
@@ -871,6 +1017,13 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             var bodyW = h * 0.44;
 
             hits.push({ id: person.id, x: base.x, y: base.y - h * 0.5, r: Math.max(16, h * 0.42) });
+
+            var bub = bubbles[person.id];
+            if (bub && Date.now() < bub.until) {
+                var bxs = base.x, bys = head.y - 12;
+                var btxt = bub.text;
+                bubbleLayer.push(function () { drawBubble(bxs, bys, btxt); });
+            }
 
             shadowEllipse(P, x, z, 0.45, 0.30);
 
@@ -1065,6 +1218,9 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             redraw: function () { drawScene(); },
             debug: function () { return { hits: hits.length, items: items.length, cam: cam, cssW: cssW, cssH: cssH }; },
             select: function (id) { selectedId = id; drawScene(); },
+            converse: converse,
+            say: say,
+            clearTalk: function () { bubbles = {}; Object.keys(walk).forEach(function (id) { var w = walk[id]; w.tx = w.hx; w.tz = w.hz; }); startTalk(); },
             destroy: function () { if (ro) ro.disconnect(); if (raf) global.cancelAnimationFrame(raf); }
         };
     }
@@ -1093,7 +1249,8 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         { id: 'meeting', label: 'في اجتماع', color: '#5c76ad' },
         { id: 'away', label: 'إجازة', color: '#9a9a9a' }
     ];
-    var KINDS = { owner: 'أنت (المالك)', real: 'موظف حقيقي', demo: 'تجريبي', ai: 'مساعد ذكي' };
+    var KINDS = { owner: 'أنت (المالك)', real: 'موظف حقيقي', demo: 'تجريبي', sim: 'شخصية افتراضية', ai: 'مساعد — ردود جاهزة' };
+    var API = 'https://sherif-office.mashaweer-project.workers.dev';
     var STAGES = ['جديد', 'تم التواصل', 'مهتم', 'عرض سعر', 'اتقفل'];
     var COLORS = ['#c95f5b', '#5c76ad', '#7f9c7d', '#d8b76a', '#987fa0', '#5c9ea8', '#b1785b', '#706f9c'];
 
@@ -1184,12 +1341,13 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 if (parsed && parsed.depts && parsed.people) return parsed;
             }
         } catch (e) { saveNote = 'المتصفح مانع الحفظ — التغييرات هتضيع لما تقفل الصفحة.'; }
-        return seed();
+        return seedReal();
     }
 
     function save() {
         window.clearTimeout(saveTimer);
         saveTimer = window.setTimeout(function () {
+            state.savedAt = nowISO();
             try {
                 window.localStorage.setItem(KEY, JSON.stringify(state));
                 saveNote = '';
@@ -1197,6 +1355,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 saveNote = 'مش قادر أحفظ على المتصفح ده. التغييرات موجودة على الشاشة بس.';
             }
             paintSave();
+            if (cloud.key) queuePush();
         }, 220);
         paintSave('جاري الحفظ…');
     }
@@ -1204,16 +1363,295 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     function paintSave(msg) {
         var el = document.getElementById('savechip');
         if (!el) return;
-        var text = msg || (saveNote ? saveNote : 'محفوظ على الجهاز');
+        var text, cls = 'savechip';
+        if (msg) { text = msg; }
+        else if (saveNote) { text = saveNote; cls += ' warn'; }
+        else if (!cloud.key) { text = 'محفوظ على الجهاز بس'; cls += ' warn'; }
+        else if (cloud.state === 'on') { text = 'محفوظ ومتزامن على السيرفر'; cls += ' ok'; }
+        else if (cloud.state === 'busy') { text = 'بيحفظ على السيرفر…'; }
+        else if (cloud.state === 'bad') { text = 'المفتاح مرفوض — البيانات على الجهاز بس'; cls += ' warn'; }
+        else { text = 'السيرفر مش متاح — محفوظ على الجهاز'; cls += ' warn'; }
         el.textContent = text;
-        el.className = 'savechip' + (saveNote ? ' warn' : '');
+        el.className = cls;
+    }
+
+    // ---------------------------------------------------------------- cloud
+    var KEY_STORE = 'sherif-office-key';
+    var cloud = { key: '', rev: 0, at: null, state: 'off' };
+    var pushTimer = 0;
+
+    function storedKey() { try { return window.localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } }
+    function keepKey(k) { try { if (k) { window.localStorage.setItem(KEY_STORE, k); } else { window.localStorage.removeItem(KEY_STORE); } } catch (e) { } cloud.key = k; }
+
+    function apiCall(method, body) {
+        var headers = { 'Content-Type': 'application/json' };
+        if (cloud.key) headers.Authorization = 'Bearer ' + cloud.key;
+        return window.fetch(API + '/api/state', {
+            method: method, headers: headers, cache: 'no-store',
+            body: body ? JSON.stringify(body) : undefined
+        }).then(function (r) {
+            return r.json().then(function (j) { return { status: r.status, body: j }; }).catch(function () { return { status: r.status, body: null }; });
+        });
+    }
+
+    function adopt(server) {
+        if (!server || !server.data) return false;
+        state = server.data;
+        if (!state.view) state.view = (window.innerWidth < 760 ? 'tasks' : 'office');
+        cloud.rev = Number(server.rev || 0);
+        cloud.at = server.updatedAt || null;
+        cloud.state = 'on';
+        try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { }
+        render();
+        return true;
+    }
+
+    function queuePush() {
+        window.clearTimeout(pushTimer);
+        pushTimer = window.setTimeout(function () { cloudPush(); }, 600);
+    }
+
+    function cloudPush() {
+        if (!cloud.key) return Promise.resolve(false);
+        cloud.state = 'busy'; paintSave();
+        var snapshotAt = state.savedAt || nowISO();
+        return apiCall('PUT', { data: state, rev: cloud.rev }).then(function (res) {
+            if (res.status === 200) {
+                cloud.rev = Number((res.body && res.body.rev) || cloud.rev + 1);
+                cloud.at = res.body && res.body.updatedAt;
+                cloud.state = 'on'; paintSave(); return true;
+            }
+            if (res.status === 409 && res.body) {
+                var srv = res.body;
+                var srvAt = (srv.data && srv.data.savedAt) || '';
+                if (srvAt && srvAt > snapshotAt) { adopt(srv); paintSave(); return false; }
+                cloud.rev = Number(srv.rev || 0);
+                return apiCall('PUT', { data: state, rev: cloud.rev }).then(function (r2) {
+                    if (r2.status === 200) { cloud.rev = Number((r2.body && r2.body.rev) || cloud.rev + 1); cloud.state = 'on'; paintSave(); return true; }
+                    cloud.state = (r2.status === 401 ? 'bad' : 'conflict'); paintSave(); return false;
+                });
+            }
+            cloud.state = (res.status === 401 ? 'bad' : 'off');
+            paintSave();
+            return false;
+        }).catch(function () { cloud.state = 'off'; paintSave(); return false; });
+    }
+
+    function cloudPull() {
+        if (!cloud.key) return Promise.resolve(false);
+        return apiCall('GET').then(function (res) {
+            if (res.status === 401) { cloud.state = 'bad'; paintSave(); return false; }
+            if (res.status !== 200 || !res.body) { cloud.state = 'off'; paintSave(); return false; }
+            var b = res.body;
+            cloud.state = 'on';
+            if (!b.data) { return cloudPush(); }
+            if (Number(b.rev || 0) > cloud.rev) { adopt(b); paintSave(); return true; }
+            cloud.at = b.updatedAt || cloud.at;
+            paintSave();
+            return true;
+        }).catch(function () { cloud.state = 'off'; paintSave(); return false; });
+    }
+
+    function gateOpen(msg) {
+        modal('<div class="sheet-head"><h2>دخول المكتب</h2><button class="x" data-act="closeModal" aria-label="إغلاق">×</button></div>' +
+            '<p class="gate-lead">اكتب مفتاح المكتب مرة واحدة على الجهاز ده، وبعدها الشغل بيتحفظ على السيرفر وبيتفتح من أي جهاز.</p>' +
+            '<label class="field"><span>مفتاح المكتب</span><input class="inp" id="gate-key" type="password" autocomplete="current-password"></label>' +
+            '<p class="gate-err" id="gate-err">' + esc(msg || '') + '</p>' +
+            '<div class="sheet-foot"><button class="btn" data-act="closeModal">إلغاء</button><button class="btn primary" data-act="gateGo">دخول</button></div>');
+    }
+
+    // ---------------------------------------------------------------- بيانات المكتب الحقيقية
+    function seedReal() {
+        var depts = [
+            { id: 'd-tamreedy', name: 'تمريضي', color: '#5c76ad' },
+            { id: 'd-mashaweer', name: 'مشاوير', color: '#3f9e7f' },
+            { id: 'd-forest', name: 'أصدقاء الغابة', color: '#7f9c7d' },
+            { id: 'd-secrets', name: 'أسرار لم تُروَ', color: '#987fa0' },
+            { id: 'd-sell', name: 'بيع المواقع والتطبيقات', color: '#c95f5b' }
+        ];
+        var people = [
+            { id: 'p-owner', name: 'شريف', title: 'صاحب المكتب', deptId: 'd-sell', role: 'owner', kind: 'owner', duties: 'القرارات، المراجعة، والتعامل مع العملاء', delivers: 'قرارات وتوجيهات لكل شخصية في المكتب', availability: 'available', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-tamreedy', name: 'نور', title: 'مسؤولة تمريضي', deptId: 'd-tamreedy', role: 'member', kind: 'sim', duties: 'شغل تطبيق التمريضي: الملفات، المواعيد، ومتابعة المستخدمين', delivers: 'ملخص شغل التمريضي لشريف', availability: 'available', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-mashaweer', name: 'كريم', title: 'مسؤول مشاوير', deptId: 'd-mashaweer', role: 'member', kind: 'sim', duties: 'شغل تطبيق مشاوير: الرحلات، السائقين، والدعم', delivers: 'حالة مشاوير اليوم لشريف', availability: 'busy', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-forest', name: 'هبة', title: 'مسؤولة أصدقاء الغابة', deptId: 'd-forest', role: 'member', kind: 'sim', duties: 'حلقات وشورتس أصدقاء الغابة والنشر', delivers: 'خطة النشر لشريف', availability: 'available', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-secrets', name: 'محمود', title: 'مسؤول أسرار لم تُروَ', deptId: 'd-secrets', role: 'member', kind: 'sim', duties: 'كتابة وتجهيز حلقات أسرار لم تُروَ', delivers: 'الحلقات الجاهزة للمراجعة', availability: 'meeting', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-sell', name: 'سارة', title: 'مسؤولة بيع المواقع والتطبيقات', deptId: 'd-sell', role: 'member', kind: 'sim', duties: 'العروض، العملاء الجدد، وتسليم المشاريع', delivers: 'قائمة العملاء والعروض لشريف', availability: 'available', updatedAt: nowISO(), isDemo: false },
+            { id: 'p-ai', name: 'المساعد', title: 'مساعد ذكي', deptId: 'd-sell', role: 'member', kind: 'ai', duties: 'بيرد على كلامك في المكتب بردود جاهزة (مش بينفذ شغل لوحده)', delivers: 'ردود وملاحظات على المهام', availability: 'available', updatedAt: nowISO(), isDemo: false }
+        ];
+        return {
+            version: 2,
+            officeName: 'مكتب شريف',
+            theme: 'warm',
+            showLeads: true,
+            view: (window.innerWidth < 760 ? 'tasks' : 'office'),
+            depts: depts, people: people, tasks: [], leads: [],
+            savedAt: nowISO()
+        };
+    }
+
+    // ---------------------------------------------------------------- الصوت
+    var voice = { rec: null, media: null, chunks: [], timer: 0, listening: false, pending: '' };
+
+    function voiceNote(text) {
+        var el = document.getElementById('qa-note');
+        if (el) el.textContent = text || '';
+    }
+
+    function startVoice() {
+        if (voice.listening) { stopVoice(); return; }
+        var btn = document.getElementById('qa-mic');
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+            var rec = new SR();
+            rec.lang = 'ar-EG';
+            rec.continuous = false;
+            rec.interimResults = true;
+            rec.onstart = function () { voice.listening = true; if (btn) btn.classList.add('on'); voiceNote('بسمعك… اتكلم'); };
+            rec.onresult = function (e) {
+                var txt = '';
+                for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+                var box = document.getElementById('qa-text');
+                if (box) box.value = txt.trim();
+            };
+            rec.onerror = function (ev) {
+                voiceNote((ev && ev.error === 'not-allowed') ? 'لازم تسمح للمتصفح يستخدم المايك' : 'المايك مقدرش يسمع، جرب تاني أو اكتب المهمة');
+                stopVoice();
+            };
+            rec.onend = function () { stopVoice(); };
+            voice.rec = rec;
+            try { rec.start(); } catch (e) { voiceNote('المايك مش متاح في المتصفح ده'); }
+            return;
+        }
+        if (navigator.mediaDevices && window.MediaRecorder) {
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                voice.chunks = [];
+                voice.media = new MediaRecorder(stream);
+                voice.media.ondataavailable = function (e) { if (e.data && e.data.size) voice.chunks.push(e.data); };
+                voice.media.onstop = function () {
+                    stream.getTracks().forEach(function (t) { t.stop(); });
+                    var blob = new Blob(voice.chunks, { type: 'audio/webm' });
+                    voice.listening = false;
+                    if (btn) btn.classList.remove('on');
+                    if (blob.size > 400000) { voiceNote('التسجيل طويل أوي — خليه أقصر من ٣٠ ثانية'); return; }
+                    var reader = new FileReader();
+                    reader.onload = function () {
+                        voice.pending = reader.result;
+                        voiceNote('المتصفح ده مش بيفهم الكلام — سجلت الصوت، وهيترفع مع المهمة اللي هتضيفها');
+                    };
+                    reader.readAsDataURL(blob);
+                };
+                voice.media.start();
+                voice.listening = true;
+                if (btn) btn.classList.add('on');
+                voiceNote('بسجل صوت… دوس المايك تاني لما تخلص');
+                voice.timer = window.setTimeout(stopVoice, 30000);
+            }).catch(function () { voiceNote('لازم تسمح للمتصفح يستخدم المايك'); });
+            return;
+        }
+        voiceNote('المتصفح ده مش بيدعم الصوت. اكتب المهمة بالكتابة.');
+    }
+
+    function stopVoice() {
+        window.clearTimeout(voice.timer);
+        if (voice.rec) { try { voice.rec.stop(); } catch (e) { } voice.rec = null; }
+        if (voice.media && voice.media.state !== 'inactive') { try { voice.media.stop(); } catch (e) { } }
+        voice.media = null;
+        voice.listening = false;
+        var btn = document.getElementById('qa-mic');
+        if (btn) btn.classList.remove('on');
+    }
+
+    // ---------------------------------------------------------------- كلام الشخصيات
+    var REPLIES = {
+        new: ['تمام، خدتها وهبدأ فيها', 'وصلتني، هحطها في الشغل', 'استلمت المهمة، هبدأ'],
+        progress: ['شغال عليها دلوقتي', 'ماشي، في النص'],
+        review: ['خلّصتها وجاهزة للمراجعة', 'جاهزة، بص عليها'],
+        done: ['خلصت المهمة', 'تم، المهمة مقفولة']
+    };
+
+    function sayFor(t) {
+        var arr = REPLIES[t.status] || REPLIES.new;
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function talkStrip(lines) {
+        var host = document.getElementById('talkstrip');
+        if (!host) return;
+        host.innerHTML = lines.map(function (l) {
+            var p = personOf(l.who) || { name: 'شريف' };
+            var d = deptOf(p.deptId);
+            return '<div class="bubble-row"><span class="ava sm" style="--c:' + (d ? d.color : '#8d9db6') + '">' + esc(initials(p.name)) + '</span>' +
+                '<div class="bubble"><b>' + esc(p.name) + '</b><span>' + esc(l.text) + '</span></div></div>';
+        }).join('');
+        host.classList.add('on');
+        window.clearTimeout(talkStrip.timer);
+        talkStrip.timer = window.setTimeout(function () { host.classList.remove('on'); }, 9000);
+    }
+
+    function announceTask(t) {
+        var owner = personOf(t.ownerId);
+        var lines = [{ who: 'p-owner', text: 'مهمة جديدة: ' + t.title }];
+        if (owner) lines.push({ who: owner.id, text: sayFor(t) });
+        if (state.view !== 'office') talkStrip(lines);
+        if (office && state.view === 'office' && owner) {
+            try { office.converse('p-owner', owner.id, lines); } catch (e) { }
+        }
+    }
+
+    function announceStatus(t) {
+        var owner = personOf(t.ownerId);
+        if (!owner) return;
+        var lines = [{ who: owner.id, text: t.title + ' — ' + sayFor(t) }];
+        if (state.view === 'office' && office) {
+            try { office.converse('p-owner', owner.id, lines); } catch (e) { }
+        } else {
+            talkStrip(lines);
+        }
+    }
+
+    function quickAddHtml() {
+        var ppl = (state.people || []).filter(function (p) { return p.kind !== 'owner'; });
+        var opts = ppl.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
+        return '<div class="quickadd">' +
+            '<input class="inp" id="qa-text" type="text" placeholder="اكتب مهمة… أو دوس المايك واتكلم" autocomplete="off">' +
+            '<select class="inp qa-who" id="qa-who" aria-label="مين هيعملها">' + opts + '</select>' +
+            '<button class="btn mic" type="button" id="qa-mic" aria-label="تسجيل بالصوت" title="اتكلم بدل ما تكتب"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' +
+            '<button class="btn primary" type="button" id="qa-add">أضف</button>' +
+            '</div><p class="qa-note" id="qa-note"></p>';
+    }
+
+    function quickAddSubmit() {
+        var box = document.getElementById('qa-text');
+        var who = document.getElementById('qa-who');
+        if (!box) return;
+        var title = (box.value || '').trim();
+        if (!title) { voiceNote('اكتب المهمة الأول أو اتكلم في المايك'); return; }
+        var owner = personOf(who && who.value) || (state.people || [])[1];
+        var t = {
+            id: uid('t'), title: title, project: '', ownerId: owner ? owner.id : '', deptId: owner ? owner.deptId : '',
+            due: '', status: 'new', output: '', needsDecision: false, handoffs: [],
+            createdAt: nowISO(), updatedAt: nowISO(), isDemo: false
+        };
+        if (voice.pending) { t.voice = voice.pending; voice.pending = ''; }
+        state.tasks.push(t);
+        box.value = '';
+        voiceNote('اتضافت: ' + title);
+        save();
+        if (state.view === 'tasks' || state.view === 'today') render();
+        else if (state.view === 'office') { render(); }
+        else paintSave();
+        announceTask(t);
     }
 
     // ---------------------------------------------------------------- shell
     function render() {
         var app = document.getElementById('app');
         app.innerHTML = topbar() + '<main id="main" class="main">' + viewHtml() + '</main>';
-        if (state.view === 'office') mountOffice();
+        if (state.view === 'office') {
+            mountOffice();
+            var st = document.getElementById('talkstrip');
+            if (st) { st.classList.remove('on'); window.clearTimeout(talkStrip.timer); }
+        }
         paintSave();
     }
 
@@ -1265,6 +1703,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 '<span class="availdot" style="--c:' + a.color + '" title="' + a.label + '"></span></button>';
         }).join('');
         return '<section class="view office-view">' +
+            quickAddHtml() +
             '<div class="office-wrap"><div class="scene-holder" id="sceneholder"></div>' +
             '<div class="office-tools">' +
             '<button class="tbtn" data-act="camIn" title="دخول المكتب">دخول المكتب</button>' +
@@ -1273,6 +1712,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             '<button class="tbtn round" data-act="zoomOut" aria-label="تصغير">−</button>' +
             '</div>' +
             '<p class="office-hint">اسحب بصباعك أو بالماوس لتدوير المكتب · اضغط على أي شخص يفتح كرته</p></div>' +
+            '<p class="honestline">الحقيقة: حركة الشخصيات وكلامها تمثيل بصري — مفيش حد بيشتغل بدالك. اللي حقيقي إن المهام بتتسجل وبتتزامن على السيرفر بمفتاحك.</p>' +
             '<div class="zonechips">' + chips + '</div>' +
             '<h2 class="sect">الفريق</h2>' +
             '<div class="ministrip">' + team + '</div>' +
@@ -1319,6 +1759,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             '<div class="viewhead"><div><h1>المهام</h1><p class="sub">' + tasks.length + ' مهمة · اسحب الشغل من عمود للي بعده بزر «للمراجعة»</p></div>' +
             '<button class="btn primary" data-act="newTask">+ مهمة جديدة</button></div>' +
             '<div class="chips">' + deptChips + '</div>' +
+            quickAddHtml() +
             '<div class="board">' + cols + '</div>' +
             '</section>';
     }
@@ -1587,6 +2028,34 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     var ACT = {
         tab: function (d) { state.view = d.view; save(); render(); },
         closeModal: closeModal,
+        openGate: function () { gateOpen(''); },
+        gateGo: function () {
+            var el = document.getElementById('gate-key');
+            var k = (el && el.value || '').trim();
+            if (!k) { var e1 = document.getElementById('gate-err'); if (e1) e1.textContent = 'اكتب المفتاح'; return; }
+            var prev = cloud.key;
+            cloud.key = k;
+            apiCall('GET').then(function (res) {
+                if (res.status === 200) {
+                    keepKey(k);
+                    closeModal();
+                    if (res.body && res.body.data) { cloud.rev = 0; adopt(res.body); }
+                    else { cloud.rev = 0; cloudPush(); }
+                    var chip = document.getElementById('loginchip');
+                    if (chip) chip.remove();
+                    paintSave();
+                } else if (res.status === 401) {
+                    cloud.key = prev;
+                    var e2 = document.getElementById('gate-err'); if (e2) e2.textContent = 'المفتاح مش صح، جرب تاني';
+                } else {
+                    cloud.key = prev;
+                    var e3 = document.getElementById('gate-err'); if (e3) e3.textContent = 'السيرفر مش رادّ دلوقتي';
+                }
+            }).catch(function () {
+                cloud.key = prev;
+                var e4 = document.getElementById('gate-err'); if (e4) e4.textContent = 'السيرفر مش متاح من الشبكة دي';
+            });
+        },
         openPerson: function (d) { openPerson(d.id); },
         editPerson: function (d) { personForm(personOf(d.id)); },
         newPerson: function () { personForm(null); },
@@ -1642,18 +2111,19 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             }
             if (owner.id) owner.updatedAt = nowISO();
             save(); closeModal(); render();
+            if (t) announceStatus(t);
         },
         startTask: function (d) {
             var t = findTask(d.id); if (!t) return;
-            t.status = 'progress'; t.updatedAt = nowISO(); save(); render();
+            t.status = 'progress'; t.updatedAt = nowISO(); save(); render(); announceStatus(t);
         },
         finishTask: function (d) {
             var t = findTask(d.id); if (!t) return;
-            t.status = 'done'; t.needsDecision = false; t.updatedAt = nowISO(); save(); render();
+            t.status = 'done'; t.needsDecision = false; t.updatedAt = nowISO(); save(); render(); announceStatus(t);
         },
         reopenTask: function (d) {
             var t = findTask(d.id); if (!t) return;
-            t.status = 'progress'; t.updatedAt = nowISO(); save(); render();
+            t.status = 'progress'; t.updatedAt = nowISO(); save(); render(); announceStatus(t);
         },
         handoffTask: function (d) { handoffForm(d.id); },
         saveHandoff: function (d) {
@@ -1668,7 +2138,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             t.needsDecision = !!document.getElementById('h-decision').checked;
             t.updatedAt = nowISO();
             if (to.id) to.updatedAt = nowISO();
-            save(); closeModal(); render();
+            save(); closeModal(); render(); announceStatus(t);
         },
         saveLead: function (d) {
             var name = val('l-name');
@@ -1793,6 +2263,15 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             var m = document.getElementById('modal');
             if (m && !m.hidden) closeModal();
         }
+        if (e.key === 'Enter' && e.target && e.target.id === 'qa-text') {
+            e.preventDefault();
+            quickAddSubmit();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('#qa-mic')) { e.preventDefault(); startVoice(); return; }
+        if (e.target.closest('#qa-add')) { e.preventDefault(); quickAddSubmit(); return; }
     });
 
     var modalHost = document.getElementById('modal');
@@ -1804,13 +2283,33 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
     state = load();
     if (!state.view) state.view = window.innerWidth < 760 ? 'tasks' : 'office';
     if (state.theme !== 'warm' && state.theme !== 'calm' && state.theme !== 'night') state.theme = 'warm';
+    cloud.key = storedKey();
+    var strip = document.createElement('div');
+    strip.id = 'talkstrip';
+    strip.className = 'talkstrip';
+    document.body.appendChild(strip);
     render();
+    if (cloud.key) {
+        cloudPull();
+        window.setInterval(function () {
+            if (document.visibilityState === 'visible' && cloud.key) cloudPull();
+        }, 25000);
+    } else {
+        paintSave();
+        var chip = document.createElement('button');
+        chip.id = 'loginchip';
+        chip.className = 'loginchip';
+        chip.setAttribute('data-act', 'openGate');
+        chip.textContent = 'دخول المكتب (مفتاحك)';
+        document.body.appendChild(chip);
+    }
 
     window.__office = {
         get state() { return state; },
         set state(v) { state = v; },
         render: render,
-        save: save
+        save: save,
+        act: function (name, data) { return ACT[name] && ACT[name](data || {}); }
     };
 })();
 
