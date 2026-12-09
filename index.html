@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2ece6">
+<meta name="theme-color" content="#0e1016">
 <meta name="description" content="مكتب شريف الافتراضي: مكتب ثلاثي الأبعاد فيه الفريق والأقسام والمهام، وإدارة الشغل من نفس المكان.">
 <title>مكتب شريف الافتراضي</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -682,6 +682,35 @@ body {
 .chip:hover { border-color: rgba(53, 208, 165, 0.4); color: var(--ink); }
 .chip.on { background: rgba(53, 208, 165, 0.16); border-color: rgba(53, 208, 165, 0.45); color: #eafff8; }
 .chip.on .dot { box-shadow: 0 0 0 2px rgba(53, 208, 165, 0.28); }
+
+/* موبايل: الشريط يلتف سطرين — كل الأقسام ظاهرة من غير سحب */
+@media (max-width: 860px) {
+    .nav { flex-wrap: wrap; overflow: visible; gap: 6px; align-items: flex-start; }
+    .navgroup { flex-wrap: wrap; gap: 5px; flex: 1 1 100%; }
+    .navitem { padding: 7px 10px; font-size: 12.5px; gap: 5px; }
+    .navbadge { min-width: 18px; height: 17px; font-size: 10px; padding: 0 5px; }
+    .side { padding: 6px 9px 8px; }
+    .sidebrand { padding: 0 2px 6px; }
+    .sidebrand .logo { width: 28px; height: 28px; border-radius: 9px; font-size: 13px; }
+    .sidebrand b { font-size: 13px; }
+    .sidebrand span { font-size: 10.5px; }
+}
+
+/* موبايل: كل الأقسام في سطرين — من غير سحب أفقي */
+@media (max-width: 860px) {
+    .nav { flex-direction: row; flex-wrap: wrap; gap: 5px; overflow: visible; }
+    .navgroup { display: contents; }
+    .navitem { width: auto; flex: 0 0 auto; padding: 6px 9px; font-size: 12px; }
+    .navbadge { min-width: 17px; height: 16px; font-size: 10px; padding: 0 4px; }
+}
+@media (max-width: 860px) {
+    .sidebrand { padding: 0 0 5px; border-bottom: 0; }
+    .sidebrand .logo { width: 26px; height: 26px; border-radius: 8px; }
+    .sidebrand b { font-size: 12.5px; }
+    .sidebrand span { display: none; }
+    .nav { gap: 4px; }
+    .navitem { padding: 6px 8px; }
+}
 
 </style>
 </head>
