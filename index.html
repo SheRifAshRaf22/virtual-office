@@ -1338,10 +1338,26 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
             var raw = window.localStorage.getItem(KEY);
             if (raw) {
                 var parsed = JSON.parse(raw);
-                if (parsed && parsed.depts && parsed.people) return parsed;
+                if (parsed && parsed.depts && parsed.people) return migrate(parsed);
             }
         } catch (e) { saveNote = 'المتصفح مانع الحفظ — التغييرات هتضيع لما تقفل الصفحة.'; }
         return seedReal();
+    }
+
+    // يدخل بيانات قديمة (تجريبية أو مشروع قديم) على الشكل الحقيقي: 5 أقسام = 5 مشاريع حقيقية
+    function migrate(parsed) {
+        var real = seedReal();
+        var realIds = real.depts.map(function (d) { return d.id; });
+        var legacy = parsed.version !== 2 || (parsed.depts || []).some(function (d) { return realIds.indexOf(d.id) < 0; });
+        if (!legacy) return parsed;
+        var keep = seedReal();
+        keep.officeName = parsed.officeName || keep.officeName;
+        keep.theme = parsed.theme || keep.theme;
+        keep.showLeads = parsed.showLeads !== false;
+        keep.view = parsed.view || keep.view;
+        keep.tasks = [];
+        keep.leads = [];
+        return keep;
     }
 
     function save() {
@@ -1664,7 +1680,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         ];
         if (state.showLeads) tabs.push({ id: 'leads', label: 'العملاء' });
         tabs.push({ id: 'settings', label: 'الإعدادات' });
-        var demoCount = (state.people || []).filter(function (p) { return p.isDemo; }).length;
+        var demoCount = 0;
         return '<header class="top">' +
             '<div class="brand"><span class="logo">م</span><div class="brandtext"><b>' + esc(state.officeName) + '</b><span>مكتب افتراضي 3D</span></div></div>' +
             '<nav class="tabs" role="tablist">' + tabs.map(function (t) {
@@ -2315,4 +2331,4 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
 </script>
 </body>
-</html>
+                    </html>
