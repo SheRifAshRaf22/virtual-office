@@ -656,6 +656,33 @@ body {
 .grid-cards { width: 100%; }
 .formcard, .listcard, .money, .card { width: 100%; }
 
+/* ================================================================ إصلاح التباين: أسطح فاتحة ناقصة */
+.tcard { background: #171c26; border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.tcard h3 { color: var(--ink); }
+.tcard .out { color: var(--ink2); }
+.tcard .out span, .tcard .proj { color: var(--ink3); }
+.tcard .who { color: var(--ink2); }
+.due { color: var(--ink3); }
+.due.today { color: #f0b64b; }
+.due.ok { color: var(--teal); }
+.decision { background: rgba(240, 182, 75, 0.14); color: #f3c877; }
+.pcard, .lcard { background: linear-gradient(180deg, #171c26 0%, #141821 100%); border: 1px solid var(--line); box-shadow: var(--shadow-sm); color: var(--ink); }
+.pcard h3, .lcard h3, .lcard b { color: var(--ink); }
+.todaygroup { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); }
+.sheet-foot { background: linear-gradient(to top, #141821 70%, rgba(20, 24, 33, 0)); }
+.x { background: rgba(255, 255, 255, 0.06); color: var(--ink2); }
+.tasklist li { border-bottom: 1px solid var(--line); }
+.flash { background: rgba(255, 107, 107, 0.12); color: #ffb3ad; border-color: rgba(255, 107, 107, 0.32); }
+.availtag, .k-demo, .demochip, .loginchip, .note, .row, .color, .ta, .stage, .spanel, .seg { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); color: var(--ink2); }
+.tab.on { background: rgba(53, 208, 165, 0.14); color: #eafff8; border-color: rgba(53, 208, 165, 0.35); }
+.quickadd .mic.on { background: rgba(53, 208, 165, 0.2); color: #eafff8; }
+.ta { background: #0f131b; color: var(--ink); }
+.minicard, .rowitem { color: var(--ink); }
+.chip { background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--ink2); }
+.chip:hover { border-color: rgba(53, 208, 165, 0.4); color: var(--ink); }
+.chip.on { background: rgba(53, 208, 165, 0.16); border-color: rgba(53, 208, 165, 0.45); color: #eafff8; }
+.chip.on .dot { box-shadow: 0 0 0 2px rgba(53, 208, 165, 0.28); }
+
 </style>
 </head>
 <body>
