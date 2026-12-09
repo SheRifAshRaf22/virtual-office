@@ -1412,7 +1412,10 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
     function adopt(server) {
         if (!server || !server.data) return false;
-        state = server.data;
+        var incoming = server.data;
+        var migrated = migrate(incoming);
+        state = migrated;
+        if (migrated !== incoming) { cloud.rev = Number(server.rev || 0); try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { } render(); cloudPush(); return true; }
         if (!state.view) state.view = (window.innerWidth < 760 ? 'tasks' : 'office');
         cloud.rev = Number(server.rev || 0);
         cloud.at = server.updatedAt || null;
@@ -2331,4 +2334,4 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
 
 </script>
 </body>
-                    </html>
+            </html>
