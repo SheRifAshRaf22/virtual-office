@@ -1647,7 +1647,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
         }).then(function (res) {
             if (!res.ok || !res.j || !res.j.reply) throw new Error('no_ai');
             var bubbles = [];
-            String(res.j.reply).split(/\n+/).forEach(function (ln) {
+            String(res.j.reply).replace(/([.!؟?])\s+(?=[\u0600-\u06FFA-Za-z ]{2,24}[:：])/g, '$1\n').split(/\n+/).forEach(function (ln) {
                 ln = ln.trim();
                 if (!ln) return;
                 var m = ln.match(/^([^:：]{2,24})[:：]\s*(.+)$/);
