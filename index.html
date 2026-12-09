@@ -1656,6 +1656,13 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
                 }
                 bubbles.push({ who: person.id, text: ln });
             });
+            bubbles = bubbles.filter(function (b) {
+                return b.text && !/^[^:：]{2,24}[:：]$/.test(b.text.trim());
+            }).map(function (b) {
+                var tx = String(b.text).replace(/\s+/g, ' ').trim();
+                if (tx.length > 170) tx = tx.slice(0, 167).replace(/\s+\S*$/, '') + '…';
+                return { who: b.who, text: tx };
+            });
             if (!bubbles.length) throw new Error('empty');
             showChat(bubbles);
             bubbles.forEach(function (b) {
